@@ -51,7 +51,7 @@ private fun fresh52Deck(): List<PlayingCard> {
 }
 
 private fun deal52(cards: List<PlayingCard>): List<List<PlayingCard>> =
-    List(4) { pile -> cards.filterIndexed { index, _ -> index % 4 == pile } }
+    List(2) { pile -> cards.filterIndexed { index, _ -> index % 2 == pile } }
 
 @Composable
 private fun Deck52App(onExit: () -> Unit) {
@@ -85,7 +85,7 @@ private fun Deck52App(onExit: () -> Unit) {
                         if (chosen == -1) {
                             chosen = index
                             val selected = piles[index]
-                            if (round == 3) {
+                            if (round == 6) {
                                 reveal = selected.firstOrNull()
                                 stage = DeckStage.REVEAL
                             } else {
@@ -134,7 +134,7 @@ private fun Piles52(piles: List<List<PlayingCard>>, round: Int, onChoose: (Int) 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("РАУНД $round ИЗ 3", color = Gold52, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+            Text("РАУНД $round ИЗ 6", color = Gold52, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text("В какой стопке твоя карта?", color = Color.White, fontSize = if (landscape) 27.sp else 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text("Найди свою карту и нажми на всю стопку.", color = Muted52, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
@@ -149,10 +149,19 @@ private fun Piles52(piles: List<List<PlayingCard>>, round: Int, onChoose: (Int) 
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(if (cards.size > 7) 2.dp else 7.dp)
                     ) {
-                        Text(listOf("I", "II", "III", "IV")[index], color = Gold52, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(listOf("I", "II")[index], color = Gold52, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         cards.forEach { card ->
-                            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (landscape) 3.dp else 0.dp), contentAlignment = Alignment.Center) {
-                                CardFace52(card, Modifier.fillMaxWidth().heightIn(max = if (landscape) 42.dp else 58.dp))
+                            Row(
+                                Modifier.weight(1f).fillMaxWidth()
+                                    .border(1.dp, Color(0xFFE7DDC9), RoundedCornerShape(3.dp))
+                                    .background(Cream52, RoundedCornerShape(3.dp))
+                                    .padding(horizontal = 3.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(card.rank, color = if (card.suit.red) Color(0xFFC72E43) else Color(0xFF17221D), fontSize = if (cards.size > 12) 10.sp else 13.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp)
+                                Spacer(Modifier.width(3.dp))
+                                Text(card.suit.symbol, color = if (card.suit.red) Color(0xFFC72E43) else Color(0xFF17221D), fontSize = if (cards.size > 12) 11.sp else 15.sp, lineHeight = 15.sp)
                             }
                         }
                         Spacer(Modifier.height(2.dp))
@@ -161,7 +170,7 @@ private fun Piles52(piles: List<List<PlayingCard>>, round: Int, onChoose: (Int) 
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Каждый раз выбирай стопку, где видишь свою карту.", color = Muted52, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Text("В каждом раунде выбирай одну из двух стопок, где находится твоя карта.", color = Muted52, fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
 }
