@@ -107,7 +107,7 @@ private fun FokusnikApp() {
                 label = "screen"
             ) { current ->
                 when (current) {
-                    Stage.HOME -> HomeScreen(onStart = ::start)
+                    Stage.HOME -> HomeScreen(onStart = ::start, on52Cards = { startActivity(android.content.Intent(this@MainActivity, Deck52Activity::class.java)) })
                     Stage.INTRO -> IntroScreen(deck = deck, onContinue = {
                         piles = MagicEngine.dealIntoPiles(deck)
                         stage = Stage.PILES
@@ -129,7 +129,7 @@ private fun FokusnikApp() {
 }
 
 @Composable
-private fun HomeScreen(onStart: () -> Unit) {
+private fun HomeScreen(onStart: () -> Unit, on52Cards: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(22.dp)) {
         val landscape = maxWidth > maxHeight
         if (landscape) {
@@ -146,7 +146,9 @@ private fun HomeScreen(onStart: () -> Unit) {
                 ) {
                     HomeTitle()
                     Spacer(Modifier.height(24.dp))
-                    GoldButton("НАЧАТЬ ФОКУС", onStart)
+                    GoldButton("НАЧАТЬ ФОКУС · 21 КАРТА", onStart)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(onClick = on52Cards, modifier = Modifier.fillMaxWidth().height(50.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) { Text("НОВЫЙ ФОКУС · 52 КАРТЫ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
                     Spacer(Modifier.height(12.dp))
                     Text("Один выбор. Три раунда. Одна тайна.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
@@ -161,7 +163,9 @@ private fun HomeScreen(onStart: () -> Unit) {
                 Spacer(Modifier.height(30.dp))
                 MagicHatMark(Modifier.weight(0.9f).fillMaxWidth())
                 Spacer(Modifier.height(25.dp))
-                GoldButton("НАЧАТЬ ФОКУС", onStart)
+                GoldButton("НАЧАТЬ ФОКУС · 21 КАРТА", onStart)
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(onClick = on52Cards, modifier = Modifier.fillMaxWidth().height(50.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) { Text("НОВЫЙ ФОКУС · 52 КАРТЫ", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
                 Spacer(Modifier.height(12.dp))
                 Text("Один выбор. Три раунда. Одна тайна.", color = Muted, fontSize = 12.sp)
             }
