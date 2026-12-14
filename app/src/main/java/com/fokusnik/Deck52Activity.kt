@@ -342,7 +342,7 @@ private fun RoundAnnouncement52(round: Int) {
 }
 
 @Composable
-private fun MiniCard52(card: PlayingCard, landscape: Boolean) {
+private fun ColumnScope.MiniCard52(card: PlayingCard, landscape: Boolean) {
     val ink = if (card.suit.red) Color(0xFFC72E43) else Ink52
     Row(
         Modifier.fillMaxWidth().weight(1f)
@@ -385,16 +385,18 @@ private fun Reveal52(card: PlayingCard?, onAgain: () -> Unit, onExit: () -> Unit
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
         val showFace = flip.value >= 90f
+        val cardBrush = if (showFace) {
+            Brush.verticalGradient(listOf(Cream52, Cream52))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFF294D40), Color(0xFF0A211A)))
+        }
         val cardModifier = Modifier
             .graphicsLayer {
                 rotationY = flip.value
                 cameraDistance = 14f * density.density
             }
             .border(2.dp, Gold52, RoundedCornerShape(18.dp))
-            .background(
-                if (showFace) Cream52 else Brush.verticalGradient(listOf(Color(0xFF294D40), Color(0xFF0A211A))),
-                RoundedCornerShape(18.dp)
-            )
+            .background(cardBrush, RoundedCornerShape(18.dp))
 
         if (landscape) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
