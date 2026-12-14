@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -20,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +124,7 @@ private fun FokusnikApp() {
                         interactionLocked = roundBanner != 0,
                         onChoose = { chosen -> if (selectedPile == null && roundBanner == 0) selectedPile = chosen }
                     )
-                    Stage.REVEAL -> RevealScreen(revealed, onAgain = ::start)
+                    Stage.REVEAL -> RevealScreen(revealed, onAgain = ::start, onExit = { stage = Stage.HOME })
                 }
             }
 
@@ -351,52 +355,109 @@ private fun ColumnScope.MiniCard(card: PlayingCard, landscape: Boolean) {
 }
 
 @Composable
-private fun RevealScreen(card: PlayingCard?, onAgain: () -> Unit) {
+private fun RevealScreen(card: PlayingCard?, onAgain: () -> Unit, onExit: () -> Unit) {
+    val flip = remember { Animatable(0f) }
+    val density = LocalDensity.current
+
+    LaunchedEffect(card) {
+        flip.snapTo(0f)
+        delay(650)
+        flip.animateTo(180f, animationSpec = tween(1250))
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().padding(18.dp)) {
         val landscape = maxWidth > maxHeight
+        val showFace = flip.value >= 90f
         val ink = if (card?.suit?.red == true) Color(0xFFD52F43) else Color(0xFF171923)
+        val cardBrush = if (showFace) {
+            Brush.verticalGradient(listOf(Color(0xFFFFFDF7), Color(0xFFE9E0D0)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFF351A25), Color(0xFF10131C)))
+        }
+        val cardModifier = Modifier
+            .graphicsLayer {
+                rotationY = flip.value
+                cameraDistance = 14f * density.density
+            }
+            .border(2.dp, Gold, RoundedCornerShape(18.dp))
+            .background(cardBrush, RoundedCornerShape(18.dp))
+
         if (landscape) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                RevealCard(card, ink, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.weight(1f).fillMaxHeight(.9f), contentAlignment = Alignment.Center) {
+                    Box(cardModifier.fillMaxHeight().aspectRatio(.72f), contentAlignment = Alignment.Center) {
+                        if (showFace && card != null) {
+                            Column(
+                                Modifier.graphicsLayer { rotationY = 180f }.fillMaxSize().padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(card.label, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                Text(card.suit.symbol, color = ink, fontSize = 80.sp)
+                            }
+                        } else {
+                            Text("✦", color = Gold, fontSize = 92.sp)
+                        }
+                    }
+                }
                 Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("ТАЙНА РАСКРЫТА", color = Gold, fontSize = 12.sp, letterSpacing = 4.sp)
                     Spacer(Modifier.height(10.dp))
-                    Text("Твоя карта...", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text(if (showFace) "Твоя карта!" else "Я знаю, что ты выбрал...", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Text("Совпала?", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Магия была рядом всё это время.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    if (showFace) {
+                        Text("Совпала?", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Магия была рядом всё это время.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
                     Spacer(Modifier.height(22.dp))
                     GoldButton("ПОВТОРИТЬ ФОКУС", onAgain)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onExit,
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Gold),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
+                    ) { Text("В ГЛАВНОЕ МЕНЮ", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("ТАЙНА РАСКРЫТА", color = Gold, fontSize = 12.sp, letterSpacing = 4.sp)
                 Spacer(Modifier.height(12.dp))
-                Text("Твоя карта...", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text(if (showFace) "Твоя карта!" else "Я знаю, что ты выбрал...", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(18.dp))
-                RevealCard(card, ink, Modifier.height(250.dp).width(178.dp))
-                Spacer(Modifier.height(22.dp))
-                Text("Совпала?", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Магия была рядом всё это время.", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(24.dp))
+                Box(cardModifier.height(250.dp).width(178.dp), contentAlignment = Alignment.Center) {
+                    if (showFace && card != null) {
+                        Column(
+                            Modifier.graphicsLayer { rotationY = 180f }.fillMaxSize().padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(card.label, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text(card.suit.symbol, color = ink, fontSize = 80.sp)
+                        }
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("✦", color = Gold, fontSize = 68.sp)
+                            Text("ФОКУСНИК", color = Color.White, fontSize = 12.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                if (showFace) {
+                    Text("Совпала?", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Магия была рядом всё это время.", color = Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(18.dp))
+                }
                 GoldButton("ПОВТОРИТЬ ФОКУС", onAgain)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onExit,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
+                ) { Text("В ГЛАВНОЕ МЕНЮ", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
-        }
-    }
-}
-
-@Composable
-private fun RevealCard(card: PlayingCard?, ink: Color, modifier: Modifier = Modifier) {
-    val scale by androidx.compose.animation.core.animateFloatAsState(targetValue = 1f, label = "reveal")
-    Box(
-        modifier.scale(scale).border(2.dp, Gold, RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFFFFFDF7), Color(0xFFE9E0D0))), RoundedCornerShape(18.dp)).padding(12.dp)
-    ) {
-        if (card != null) {
-            Text(card.label, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(card.suit.symbol, color = ink, fontSize = 80.sp, modifier = Modifier.align(Alignment.Center))
-            Text(card.label, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd))
         }
     }
 }
