@@ -48,6 +48,7 @@ private enum class Stage { HOME, INTRO, PILES, REVEAL }
 
 @Composable
 private fun FokusnikApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var stage by remember { mutableStateOf(Stage.HOME) }
     var deck by remember { mutableStateOf(MagicEngine.newDeck()) }
     var round by remember { mutableIntStateOf(1) }
@@ -107,7 +108,7 @@ private fun FokusnikApp() {
                 label = "screen"
             ) { current ->
                 when (current) {
-                    Stage.HOME -> HomeScreen(onStart = ::start, on52Cards = { startActivity(android.content.Intent(this@MainActivity, Deck52Activity::class.java)) })
+                    Stage.HOME -> HomeScreen(onStart = ::start, on52Cards = { context.startActivity(android.content.Intent(context, Deck52Activity::class.java)) })
                     Stage.INTRO -> IntroScreen(deck = deck, onContinue = {
                         piles = MagicEngine.dealIntoPiles(deck)
                         stage = Stage.PILES
